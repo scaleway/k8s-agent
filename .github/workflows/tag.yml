@@ -4,10 +4,17 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: write
+
+concurrency:
+  group: release-prod
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     environment: prod
     steps:
       - name: Checkout
@@ -18,13 +25,22 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 1.26
+          go-version-file: go.mod
+
+      - name: Run Golang CI Lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.16.0
+          args: --timeout=0
+
+      - name: Run tests
+        run: go test ./...
 
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
-          version: v2.10.2
+          version: v2.20.6
           args: release -f .goreleaser-prod.yml --clean
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.SCW_PROD_ACCESS_KEY }}

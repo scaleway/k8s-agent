@@ -4,10 +4,17 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -17,11 +24,12 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: 1.26
+          go-version-file: go.mod
 
       - name: Run Golang CI Lint
         uses: golangci/golangci-lint-action@v9
         with:
+          version: v2.16.0
           args: --timeout=0
 
       - name: Run tests
@@ -31,7 +39,17 @@ jobs:
         uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
-          version: v2.10.2
+          version: v2.20.6
           args: release -f .goreleaser-staging.yml --snapshot --clean
         env:
           RELEASE_DISABLE: true
+
+  dependency-review:
+    name: Dependency review
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Dependency review
+        uses: actions/dependency-review-action@v5
